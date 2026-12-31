@@ -1,27 +1,37 @@
 import * as THREE from 'three';
 import {CARS,TRACKS,points} from './data.js';
-import {N,buildTrack,buildCar} from './world.js';
+import {N,buildTrack} from './world.js';
+import {buildCar,FINISH} from './cars.js';
 import * as R from './race.js';
 import * as A from './audio.js';
 const $=q=>document.querySelector(q),ui=$('#ui'),hud=$('#hud'),map=$('#map').getContext('2d');
-const PAINT=['#ff4d6d','#ffb000','#35d07f','#2ec5ff','#9b6bff','#f4f4f4','#202433'],WHEEL=['#d5d9e0','#ffb000','#ff4d6d','#2ec5ff'];
+const PAINT=['#ff4d6d','#ffb000','#35d07f','#2ec5ff','#9b6bff','#f4f4f4','#202433'],WHEEL=['#d5d9e0','#ffb000','#ff4d6d','#2ec5ff','#35d07f','#4a4e59'];
 const GFX={performance:[720,150,450],balanced:[900,300,700],quality:[1080,500,1000]}; // max height, scenery, draw distance
-let S={gfx:'performance',master:.8,engine:.6,sfx:.7,music:.3,mute:false,fps:false,paint:{},wheel:'#d5d9e0',bests:{},car:0,track:0,diff:'normal',laps:3};
+let S={gfx:'performance',master:.8,engine:.6,sfx:.7,music:.3,mute:false,fps:false,paint:{},wheel:'#d5d9e0',bests:{},finish:{},car:0,track:0,diff:'normal',laps:3};
 try{Object.assign(S,JSON.parse(localStorage.chromaracing||'{}'))}catch{}
 const save=()=>{try{localStorage.chromaracing=JSON.stringify(S)}catch{}};
 let renderer;try{renderer=new THREE.WebGLRenderer({canvas:$('#gl'),powerPreference:'high-performance'})}catch(e){ui.textContent='Chromaracing needs WebGL. Turn on hardware acceleration in Chrome settings, then reload.';throw e}
 $('#gl').addEventListener('webglcontextlost',e=>{e.preventDefault();state='menu';ui.textContent='Graphics stopped. Reload the page to continue.'});
 const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(65,1,.5,1000),sun=new THREE.DirectionalLight(0xffffff,1.8),amb=new THREE.AmbientLight(0xffffff,1.2);sun.position.set(1,2,.5);scene.add(sun,amb);
 const shadowGeo=new THREE.CircleGeometry(2,10).rotateX(-Math.PI/2),shadowMat=new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.3,depthWrite:false});
+const room=new THREE.Group();scene.add(room);room.visible=false;
+const part=(geo,color,y)=>{const m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color,side:THREE.BackSide}));m.position.y=y;room.add(m);return m};
+part(new THREE.CylinderGeometry(18,18,12,32,1,true),0x141a2b,6);
+for(const[r,c,y]of[[18,0x090c14,-.06],[4.2,0x1b2338,-.03]])part(new THREE.CircleGeometry(r,40).rotateX(Math.PI/2),c,y);
+part(new THREE.RingGeometry(4.2,4.35,48).rotateX(Math.PI/2),0x2ec5ff,-.01);
+for(let i=0;i<8;i++){const b=part(new THREE.BoxGeometry(.15,7,.15),0x8fb4ff,3.5),a=i*Math.PI/4;b.position.set(Math.cos(a)*17,3.5,Math.sin(a)*17)}
+// angle, distance, height
+const VIEWS={spin:[2.5,8.5,3],front:[0,7.5,2],side:[Math.PI/2,8,1.8],rear:[Math.PI,7.5,2.6],wheel:[1.15,3.8,1]};let view='spin';
 let track,cars=[],state='menu',screen='main',back='main',clock=0,camMode=0,preview,mapBase,fps=60,frames=0,fpsT=0,slow=0,lastCount;
 function resize(){const k=Math.min(1,GFX[S.gfx][0]/innerHeight);renderer.setPixelRatio(k);renderer.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.far=GFX[S.gfx][2];cam.updateProjectionMatrix()}
 addEventListener('resize',resize);
 function load(){if(track){scene.remove(track.g);track.g.traverse(o=>{if(o.isInstancedMesh)o.dispose();else if(o.isMesh&&o.geometry.type!=='BoxGeometry')o.geometry.dispose()})}
  const t=TRACKS[S.track];track=buildTrack(t,GFX[S.gfx][1]);scene.add(track.g);scene.background=new THREE.Color(t.sky);scene.fog=new THREE.Fog(t.sky,GFX[S.gfx][2]*.5,GFX[S.gfx][2]);amb.intensity=t.night?.8:1.2}
-function mesh(c,paint,wheel){const m=buildCar(c.spec,paint,wheel);if(S.gfx!=='performance'){const s=new THREE.Mesh(shadowGeo,shadowMat);s.position.y=.12;s.scale.z=1.4;m.g.add(s)}scene.add(m.g);return m}
+function mesh(c,paint,wheel){const m=buildCar(c.spec,paint,wheel,S.finish[CARS.indexOf(c.spec)]);if(S.gfx!=='performance'){const s=new THREE.Mesh(shadowGeo,shadowMat);s.position.y=.12;s.scale.z=1.4;m.g.add(s)}scene.add(m.g);return m}
 function clear(){cars.forEach(c=>{scene.remove(c.m.g);c.m.brake.dispose()});cars=[];if(preview){scene.remove(preview.g);preview=null}}
-function showPreview(){clear();preview=mesh({spec:CARS[S.car]},S.paint[S.car]||PAINT[S.car%7],S.wheel)}
-function start(){clear();load();const slot=Math.random()*10|0,others=CARS.map((_,i)=>i).filter(i=>i!==S.car).sort(()=>Math.random()-.5);
+function leaveRoom(){room.visible=false;track.g.visible=true;cam.clearViewOffset();const t=TRACKS[S.track];scene.background.set(t.sky);if(!scene.fog)scene.fog=new THREE.Fog(t.sky,GFX[S.gfx][2]*.5,GFX[S.gfx][2])}
+function showPreview(){const turn=preview?preview.g.rotation.y:0;clear();room.visible=true;track.g.visible=false;scene.fog=null;scene.background.set(0x090c14);preview=mesh({spec:CARS[S.car]},S.paint[S.car]||PAINT[S.car%7],S.wheel);preview.g.rotation.y=turn}
+function start(){clear();leaveRoom();load();const slot=Math.random()*10|0,others=CARS.map((_,i)=>i).filter(i=>i!==S.car).sort(()=>Math.random()-.5);
  cars=[R.makeCar(CARS[S.car],slot,track)];for(let i=0,n=0;n<10;n++)if(n!==slot)cars.push(R.makeCar(CARS[others[i++]],n,track));
  cars.forEach((c,i)=>{c.m=mesh(c,i?PAINT[(Math.random()*7)|0]:(S.paint[S.car]||PAINT[S.car%7]),i?'#d5d9e0':S.wheel);c.name=(i?'CPU '+i+' ':'You, ')+c.spec.name});
  const xs=track.s.map(p=>p.x),zs=track.s.map(p=>p.z),k=140/Math.max(Math.max(...xs)-Math.min(...xs),Math.max(...zs)-Math.min(...zs));
@@ -33,7 +43,7 @@ const buildPreview=t=>new THREE.CatmullRomCurve3(points(t).map(p=>new THREE.Vect
 const time=s=>s?`${s/60|0}:${(s%60).toFixed(2).padStart(5,'0')}`:'none yet';
 function show(name){screen=name;const c=CARS[S.car],t=TRACKS[S.track];let h='';
  if(name==='main')h=`<h1>CHROMARACING</h1><div class="col">${btn('go:config','Quick race')}${btn('go:garage','Car garage')}${btn('go:tracks','Track selection')}${btn('go:settings','Settings')}</div>`;
- if(name==='garage')h=`<h2>${c.name}</h2>${['Top speed','Acceleration','Handling','Grip','Braking','Nitro'].map((n,i)=>`${n}<div class="bar"><i style="width:${c.s[i]/[70,28,3,9,43,22][i]*100}%"></i></div>`).join('')}Paint<br>${PAINT.map(p=>`<button class="sw" aria-label="paint ${p}" data-a="paint:${p}" style="background:${p}"></button>`).join('')}<br>Wheels<br>${WHEEL.map(p=>`<button class="sw" aria-label="wheel ${p}" data-a="wheel:${p}" style="background:${p}"></button>`).join('')}<br>${btn('car:-1','Previous')}${btn('car:1','Next')}${btn('go:main','Confirm car')}`;
+ if(name==='garage')h=`<h2>${c.name}</h2>${['Top speed','Acceleration','Handling','Grip','Braking','Nitro'].map((n,i)=>`${n}<div class="bar"><i style="width:${c.s[i]/[70,28,3,9,43,22][i]*100}%"></i></div>`).join('')}Paint<br>${PAINT.map(p=>`<button class="sw" aria-label="paint ${p}" data-a="paint:${p}" style="background:${p}"></button>`).join('')}<br>Wheels<br>${WHEEL.map(p=>`<button class="sw" aria-label="wheel ${p}" data-a="wheel:${p}" style="background:${p}"></button>`).join('')}<br><br>Finish<br>${FINISH.map(f=>btn('finish:'+f,f,f===(S.finish[S.car]||'gloss'))).join('')}<br>View<br>${Object.keys(VIEWS).map(v=>btn('view:'+v,v,v===view)).join('')}<br>${btn('car:-1','Previous')}${btn('car:1','Next')}${btn('go:main','Confirm car')}`;
  if(name==='tracks')h=`<h2>Choose a track</h2><div class="grid">${TRACKS.map((t,i)=>btn('track:'+i,`${path(t)}${t.name}<small>${t.desc}<br>Difficulty ${'★'.repeat(t.diff)}<br>Best lap ${time(S.bests[i])}</small>`,i===S.track)).join('')}</div>${btn('random','Random track')}${btn('go:main','Back')}`;
  if(name==='config')h=`<h2>Race setup</h2><p>${c.name} at ${t.name}</p>AI difficulty<br>${['easy','normal','hard'].map(d=>btn('diff:'+d,d,d===S.diff)).join('')}<br>Laps<br>${[1,3,5].map(n=>btn('laps:'+n,n,n===S.laps)).join('')}<br>${btn('start','Start race')}<br>${btn('go:garage','Change car')}${btn('go:tracks','Change track')}${btn('go:main','Back')}`;
  if(name==='settings')h=`<h2>Settings</h2>Graphics (scenery changes next race)<br>${Object.keys(GFX).map(g=>btn('gfx:'+g,g,g===S.gfx)).join('')}<br>${['master','engine','sfx','music'].map(k=>`<label>${k==='sfx'?'Effects':k[0].toUpperCase()+k.slice(1)} volume<br><input type="range" min="0" max="1" step=".05" value="${S[k]}" data-v="${k}"></label><br>`).join('')}${btn('mute',S.mute?'Unmute':'Mute')}${btn('fps',S.fps?'Hide FPS':'Show FPS')}${btn('go:'+back,'Back')}`;
@@ -41,10 +51,11 @@ function show(name){screen=name;const c=CARS[S.car],t=TRACKS[S.track];let h='';
  if(name==='results'){const o=R.standings(cars),me=cars[0];h=`<h2>You finished ${o.indexOf(me)+1} of 10</h2><p>Race time ${time(me.done)}, best lap ${time(me.best)}</p><ol>${o.map(c=>`<li>${c.name} <span data-t="${cars.indexOf(c)}">${c.done?time(c.done):'still racing'}</span></li>`).join('')}</ol>${btn('start','Restart race')}${btn('menu','Return to menu')}`}
  ui.hidden=!name;ui.innerHTML=h?`<div class="panel ${name==='tracks'?'wide':''}">${h}</div>`:''}
 function act(a){const[k,v]=a.split(':');A.init(S);A.beep(k==='start'?660:440);
- if(k==='go'){if(v==='settings')back=screen;show(v);if(v==='garage')showPreview()}
+ if(k==='finish'){S.finish[S.car]=v;showPreview();show('garage')}if(k==='view'){view=v;show('garage')}
+ if(k==='go'){if(v!=='garage'&&preview){clear();leaveRoom()}if(v==='settings')back=screen;show(v);if(v==='garage')showPreview()}
  if(k==='car'){S.car=(S.car+ +v+10)%10;showPreview();show('garage')}
  if(k==='paint'){S.paint[S.car]=v;showPreview()}if(k==='wheel'){S.wheel=v;showPreview()}
- if(k==='track'||k==='random'){S.track=v?+v:Math.random()*10|0;clear();load();show('config')}
+ if(k==='track'||k==='random'){if(preview){clear();leaveRoom()}S.track=v?+v:Math.random()*10|0;clear();load();show('config')}
  if(k==='diff'){S.diff=v;show('config')}if(k==='laps'){S.laps=+v;show('config')}
  if(k==='gfx'){S.gfx=v;resize();show('settings')}if(k==='mute'||k==='fps'){S[k]=!S[k];show('settings')}
  if(k==='start')start();if(k==='pause'&&state==='race'&&screen!=='results'){state='pause';show('pause')}if(k==='resume'){state='race';show('')}
@@ -74,7 +85,8 @@ function step(dt){clock+=dt;
  const hit=R.collide(cars);if(hit>5)A.burst(900,.2,Math.min(.7,hit/25));
 }
 let snap=true;const want=new THREE.Vector3(),look=new THREE.Vector3();
-function sync(dt){for(const c of cars){const m=c.m;m.g.position.set(c.x,0,c.z);m.g.rotation.y=c.a;m.wheels.forEach(w=>w.rotation.x+=(c.speed||0)*dt*2.2);m.front.forEach(f=>f.rotation.y=c.steer*.4);m.brake.color.setHex(c.braking?0xff2020:0x550000);m.flame.visible=!!c.boost;m.g.visible=Math.hypot(c.x-cars[0].x,c.z-cars[0].z)<GFX[S.gfx][2]}
+function sync(dt){for(const c of cars){const m=c.m;m.g.position.set(c.x,0,c.z);m.g.rotation.y=c.a;m.wheels.forEach(w=>w.rotation.x+=(c.speed||0)*dt*2.2);m.front.forEach(f=>f.rotation.y=c.steer*.4);m.brake.color.setHex(c.braking?0xff2020:0x550000);m.flame.visible=!!c.boost;m.reverse.color.setHex(c.speed<-.5?0xffffff:0x777777);
+ const v=Math.min(1,Math.abs(c.speed||0)/50),b=m.chassis;b.rotation.z+=(c.steer*v*.045-b.rotation.z)*.12;b.rotation.x+=((c.braking?.025:c.boost?-.02:0)-b.rotation.x)*.1;b.position.y=Math.sin(performance.now()/45+c.i)*.008*v;m.g.visible=Math.hypot(c.x-cars[0].x,c.z-cars[0].z)<GFX[S.gfx][2]}
  const c=cars[0],d=camMode?7:11,fx=Math.sin(c.a),fz=Math.cos(c.a);want.set(c.x-fx*d,camMode?2.8:4.8,c.z-fz*d);
  if(snap){cam.position.copy(want);snap=false}else cam.position.lerp(want,1-Math.exp(-9*dt));cam.lookAt(look.set(c.x+fx*7,1.2,c.z+fz*7))}
 const text=(id,v)=>{const e=$(id);if(e.textContent!==v)e.textContent=v};
@@ -89,7 +101,9 @@ let last=performance.now(),acc=0,hudT=0;const DT=1/60;
 function frame(now){requestAnimationFrame(frame);const dt=Math.min(.1,(now-last)/1000);last=now;
  frames++;fpsT+=dt;if(fpsT>1){fps=Math.round(frames/fpsT);slow=fps<30?slow+1:0;frames=0;fpsT=0}
  if(state==='race'){acc+=dt;while(acc>=DT){step(DT);acc-=DT}sync(dt);hudT+=dt;if(hudT>.08){hudT=0;drawHud()}}
- else if(preview){preview.g.rotation.y+=dt*.7;cam.position.set(-3,3.5,8);cam.lookAt(-2.5,1,0)}
+ else if(preview){const[a,d,y]=VIEWS[view],k=1-Math.exp(-4*dt),p=preview.g;
+  if(view==='spin')p.rotation.y+=dt*.6;else p.rotation.y-=Math.atan2(Math.sin(p.rotation.y),Math.cos(p.rotation.y))*k;
+  cam.position.lerp(want.set(Math.sin(a)*d,y,Math.cos(a)*d),k);cam.lookAt(0,.8,view==='wheel'?1.2:0);if(innerWidth>800)cam.setViewOffset(innerWidth,innerHeight,-innerWidth*.22,0,innerWidth,innerHeight)}
  else if(state==='menu'){const t=now/9000;cam.position.set(Math.cos(t)*200,90,Math.sin(t)*200);cam.lookAt(0,0,0)}
  A.engine(cars[0],state==='race');renderer.render(scene,cam)}
 resize();load();show('main');requestAnimationFrame(frame);
