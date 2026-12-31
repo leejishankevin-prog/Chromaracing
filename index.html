@@ -1,0 +1,16 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Chromaracing</title>
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;overflow:hidden;background:#101a33;color:#f3f6ff;font:16px system-ui,sans-serif}
+canvas#gl{position:fixed;inset:0;width:100%;height:100%}#ui{position:fixed;inset:0;overflow:auto;display:flex;padding:24px}
+.panel{margin:auto auto auto 0;background:#101a33ee;padding:24px;width:min(440px,100%);border-top:6px solid;border-image:linear-gradient(90deg,#ff4d6d,#ffb000,#35d07f,#2ec5ff,#9b6bff) 1}
+.wide{width:min(980px,100%);margin:auto}h1{font:italic 900 46px system-ui;margin:0 0 16px}h2{margin:0 0 12px}
+button{font:600 15px system-ui;color:inherit;background:#24345f;border:2px solid transparent;border-radius:4px;padding:10px 14px;margin:3px;cursor:pointer}
+button:hover,button:focus-visible{border-color:#2ec5ff}.on{background:#2ec5ff;color:#06122b}.col{display:flex;flex-direction:column}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:4px}.grid svg{width:100%;height:80px}small{display:block;opacity:.75;font-weight:400}
+.sw{width:30px;height:30px}.bar{height:7px;background:#24345f;margin:3px 0 8px}.bar i{display:block;height:100%;background:#35d07f}
+#hud{position:fixed;inset:0;pointer-events:none;font-weight:800;text-shadow:0 2px 4px #000}#hud>*{position:absolute}
+#lap{left:18px;top:14px;font-size:22px}#pos{right:18px;top:8px;font-size:52px}#spd{right:18px;bottom:30px;font-size:56px;font-style:italic}
+#nit{right:18px;bottom:14px;width:180px;height:10px;background:#0008}#nit i{display:block;height:100%;background:#2ec5ff}
+#map{right:18px;top:80px}#msg{width:100%;top:30%;text-align:center;font-size:72px}#pause{left:18px;top:90px;pointer-events:auto}
+</style></head><body><canvas id="gl"></canvas><div id="hud" hidden><div id="lap"></div><div id="pos"></div><div id="spd"></div><div id="nit"><i></i></div><canvas id="map" width="160" height="160"></canvas><div id="msg"></div><button id="pause" data-a="pause">Pause</button></div><div id="ui"></div>
+<script type="module" src="./src/main.js"></script></body></html>
