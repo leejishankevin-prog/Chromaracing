@@ -35,7 +35,8 @@ export function drive(c,inp,tr,dt){
  c.prog+=((bi-c.i+N*1.5)%N)-N/2;c.i=bi;
  const q=tr.s[bi],rx=Math.cos(q.h),rz=-Math.sin(q.h);c.u=(c.x-q.x)*rx+(c.z-q.z)*rz;
  const lim=tr.w+7;let hit=0;
- if(Math.abs(c.u)>lim){const s=Math.sign(c.u),push=c.u-s*lim,out=(c.vx*rx+c.vz*rz)*s;c.x-=rx*push;c.z-=rz*push;if(out>0){c.vx-=rx*s*out*1.3;c.vz-=rz*s*out*1.3;c.vx*=.9;c.vz*=.9;hit=out}}
+ if(Math.abs(c.u)>lim){const s=Math.sign(c.u),push=c.u-s*lim,out=(c.vx*rx+c.vz*rz)*s;c.x-=rx*push;c.z-=rz*push;if(out>0){c.vx-=rx*s*out*1.3;c.vz-=rz*s*out*1.3;const k=1-Math.min(.3,out*.012);c.vx*=k;c.vz*=k;hit=out}
+  const turn=wrap(q.h-c.a);if(Math.abs(turn)<1.6)c.a+=turn*.06;}
  return hit;
 }
 export function collide(cars){let hit=0;for(let i=0;i<cars.length;i++)for(let j=i+1;j<cars.length;j++){const a=cars[i],b=cars[j],dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz);
