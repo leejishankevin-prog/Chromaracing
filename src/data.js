@@ -14,14 +14,14 @@ car('Zenith X',[64,23,2.45,7.2,39,16],[2.2,4.5,.55,2.4,.1,.45,.4,.3,.44])];
 // r: radius of each control point (defines the layout)
 const t=(name,desc,diff,w,sky,ground,road,a,b,shape,r,sx,sz,extra={})=>({name,desc,diff,w,sky,ground,road,a,b,shape,r,sx,sz,...extra});
 export const TRACKS=[
-t('Azure Coast','Long straights by the sea',1,10,0x79cfff,0xe8cf8e,0x56606e,0x2f8f4e,0xc9a36a,'palm',[260,250,270,240,200,230,260,250],1.35,.8,{sea:0x1479c9}),
-t('Evergreen','Narrow and technical forest',3,7,0xa8d5c0,0x3f7d3a,0x4a4f52,0x6b4a2b,0x1f5c32,'pine',[240,170,250,160,200,260,150,230,180,220],1,1),
-t('Redstone Valley','Wide canyon speedway',1,12,0xffc98a,0xd98a4b,0x6d5a52,0xa84a24,0xc0602e,'rock',[280,270,180,260,290,200],1.3,.9),
-t('Neon District','Night street racing',2,8,0x120d33,0x1b1842,0x2c2b45,0x2a2566,0xff3fb4,'tower',[250,250,160,240,250,250,160,240],1,1,{night:1,glow:0x25e0ff}),
-t('Summit Run','Winding mountain bends',3,8,0x9fb8d0,0x66755f,0x50555c,0x7b7f86,0xdde5ec,'peak',[220,280,180,210,290,170,240,150,260],1.1,1),
-t('Palm Paradise','Curving island roads',2,9,0x6fe0ff,0xf4dc9a,0x6a6f7a,0x8a5a33,0x23b05a,'palm',[190,270,230,160,240,280,180],1,1.1,{sea:0x17c3c3}),
-t('Frostbite','Icy sections, less grip',3,9,0xcfe6ff,0xeef4fb,0x66768c,0x5b4636,0xd6ecff,'pine',[250,230,260,150,230,190,270,200],1.2,.9,{ice:1}),
-t('Ironworks','Tight corners, long straights',3,8,0x8d8f94,0x55565a,0x34363a,0x666b73,0xe56b1f,'crate',[300,160,150,290,290,150,160,300],1.25,.75),
-t('Greenfields','Open country roads',1,11,0xaee2ff,0x86bd45,0x5d5f63,0xb5462f,0xf0d9a0,'house',[230,260,270,220,190,240],1.15,1),
-t('Nova Circuit','Fast futuristic loop',2,9,0x05060f,0x0d1020,0x1d2236,0x343c66,0x9b6bff,'crystal',[280,200,220,280,200,220,280,190,230],1.1,1,{night:1,glow:0x39ffb0})];
-export function points(t){return t.r.map((r,i)=>{const a=i/t.r.length*Math.PI*2;return[Math.cos(a)*r*t.sx,Math.sin(a)*r*t.sz]})}
+t('Azure Coast','Long straights by the sea',1,10,0x79cfff,0xe8cf8e,0x56606e,0x2f8f4e,0xc9a36a,'palm','-350,-220 0,-240 330,-220 390,-110 300,-40,6 90,-40,10 40,10,11 90,60,10 320,70,6 390,160 310,250 60,230 -90,250 -150,190 -220,250 -360,220 -400,0',1,1,{sea:0x1479c9}),
+t('Evergreen','Narrow and technical forest',3,7,0xa8d5c0,0x3f7d3a,0x4a4f52,0x6b4a2b,0x1f5c32,'pine','-300,-250 -100,-210 40,-260 230,-240 270,-170,4 200,-120,6 -120,-130,8 -170,-70,8 -110,-20,8 250,-10,4 320,60 260,130 60,90 -40,160 80,220 40,270 -260,250 -330,120 -260,20 -350,-100',1,1),
+t('Redstone Valley','Wide canyon speedway',1,12,0xffc98a,0xd98a4b,0x6d5a52,0xa84a24,0xc0602e,'rock','-70,-70 70,70 200,170 340,120 380,0,0 340,-120 200,-170,6 70,-70,13 -70,70,13 -200,170,6 -340,120 -390,0 -340,-130 -200,-180',1,1),
+t('Neon District','Night street racing',2,8,0x120d33,0x1b1842,0x2c2b45,0x2a2566,0xff3fb4,'tower','-360,-250 350,-250 390,-180 340,-120 -60,-120 -110,-60 -60,0 340,0 390,70 340,140,4 140,140,12 0,140,12 -140,140,4 -200,200 -270,260 -380,220 -390,0',1,1,{night:1,glow:0x25e0ff}),
+t('Summit Run','Winding mountain bends',3,8,0x9fb8d0,0x66755f,0x50555c,0x7b7f86,0xdde5ec,'peak','-320,-240 0,-250,4 300,-230,10 370,-160,14 300,-90,18 -100,-100,24 -160,-40,27 -100,20,30 300,30,34 370,100,34 300,170,30 100,150,24 0,230,18 -200,240,12 -340,180,6 -380,-40',1,1),
+t('Palm Paradise','Curving island roads',2,9,0x6fe0ff,0xf4dc9a,0x6a6f7a,0x8a5a33,0x23b05a,'palm','-330,-60,11 -200,-190,5 0,-230 220,-190 360,-60 300,60 190,20 120,100 210,170 160,260 -20,250 -60,130 -50,0 -70,-130 -140,-160 -230,-60,4 -300,130 -390,130 -400,30,8',1,1,{sea:0x17c3c3}),
+t('Frostbite','Icy sections, less grip',3,9,0xcfe6ff,0xeef4fb,0x66768c,0x5b4636,0xd6ecff,'pine','-380,-200 100,-230 320,-240 390,-160 320,-80 180,-90 100,-20,5 180,50,9 340,60,9 390,150 300,240 180,170 60,240 -60,170 -180,240 -330,220 -280,80,6 -390,-30',1,1,{ice:1}),
+t('Ironworks','Tight corners, long straights',3,8,0x8d8f94,0x55565a,0x34363a,0x666b73,0xe56b1f,'crate','-390,-240 390,-240 400,-170 330,-140 -240,-140 -280,-90 -240,-40 200,-40 260,20 200,80 -100,80,6 -170,130,10 -100,190,10 320,180,6 380,240 320,280 -370,270 -400,0',.85,.85),
+t('Greenfields','Open country roads',1,11,0xaee2ff,0x86bd45,0x5d5f63,0xb5462f,0xf0d9a0,'house','-70,-70,13 70,70,13 190,170,6 330,160 390,40 300,-20 370,-100 320,-200 180,-180 70,-70 -70,70 -180,180 -320,200 -390,90 -300,0 -380,-100 -300,-210 -180,-170,6',1,1),
+t('Nova Circuit','Fast futuristic loop',2,9,0x05060f,0x0d1020,0x1d2236,0x343c66,0x9b6bff,'crystal','-60,-80 60,40 160,140 260,220 370,160 380,-60 300,-200 180,-190 60,-90,7 -60,30,14 -160,130,10 -280,210,4 -380,130 -300,30 -390,-60 -330,-190 -180,-200',1,1,{night:1,glow:0x39ffb0})];
+export const points=t=>t.r.split(' ').map(p=>{const[x,z,y=0]=p.split(',').map(Number);return[x*t.sx,y,z*t.sz]});
