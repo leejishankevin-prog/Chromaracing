@@ -19,6 +19,13 @@ function loft(S){ // S: [z, bottom y, top y, half width, top width ratio]
  for(let s=1;s<R.length;s++)for(let i=0;i<6;i++){const A=R[s-1],B=R[s],j=(i+1)%6;tri(A[i],B[i],A[j]);tri(A[j],B[i],B[j])}
  for(let i=1;i<5;i++){const A=R[0],B=R.at(-1);tri(A[0],A[i],A[i+1]);tri(B[0],B[i+1],B[i])}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.computeVertexNormals();return g}
+function hull(S){ // S: [z, bottom, top, half width]
+ const v=[],ix=[],ring=([z,b,t,w])=>{const h=t-b;return[[.84,0],[.98,.1],[1,.4],[.98,.72],[.88,.93],[.6,1]].flatMap(([x,y])=>[[-x*w,b+h*y,z]]).concat([[.6,1],[.88,.93],[.98,.72],[1,.4],[.98,.1],[.84,0]].map(([x,y])=>[x*w,b+h*y,z]))};
+ const R=S.map(ring),K=12,add=p=>v.push(...p)/3-1;
+ R.forEach(q=>q.forEach(add));
+ for(let s=1;s<R.length;s++)for(let i=0;i<K;i++){const a=(s-1)*K,b=s*K,j=(i+1)%K;ix.push(a+i,b+i,a+j,a+j,b+i,b+j)}
+ for(const[q,front]of[[R[0],0],[R.at(-1),1]]){const n=q.map(add);for(let i=1;i<K-1;i++)ix.push(n[0],n[front?i+1:i],n[front?i:i+1])}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));if(v.some(n=>!Number.isFinite(n)))console.error('bad car geometry');g.setIndex(ix);g.computeVertexNormals();return g}
 const clean=g=>{const n=g.index?g.toNonIndexed():g;n.deleteAttribute('uv');return n};
 const bx=(w,h,d,x,y,z,ry=0,rz=0)=>new THREE.BoxGeometry(w,h,d).rotateZ(rz).rotateY(ry).translate(x,y,z);
 const rod=(r,len,x,y,z,axis='x',n=10)=>{const g=new THREE.CylinderGeometry(r,r,len,n);axis==='x'?g.rotateZ(Math.PI/2):g.rotateX(Math.PI/2);return g.translate(x,y,z)};
@@ -28,7 +35,14 @@ function shape(i){if(cache[i])return cache[i];
  const [w,l,h,,,ch,,sp,r]=CARS[i].d,s=ST[i],base=r*.75,H=h*.95,W=w/2;
  const P={paint:[],trim:[],glass:[],chrome:[],head:[],tail:[],rev:[]};
  const at=z=>{const f=z/l;let k=1;while(k<s.p.length-1&&s.p[k][0]<f)k++;const a=s.p[k-1],b=s.p[k],u=(f-a[0])/(b[0]-a[0]);return{w:W*(a[1]+(b[1]-a[1])*u),t:base+H*(a[2]+(b[2]-a[2])*u)}};
- P.paint.push(loft(s.p.map(([z,k,t])=>[z*l,base,base+H*t,W*k,.82])));
+ let line=Array.from({length:41},(_,i)=>{const z=(i/40-.5)*l,q=at(z);return[z,q.w,q.t]});
+ for(let n=0;n<2;n++)line=line.map((p,i)=>i&&i<40?[p[0],(line[i-1][1]+2*p[1]+line[i+1][1])/4,(line[i-1][2]+2*p[2]+line[i+1][2])/4]:p);
+ P.paint.push(hull(line.map(([z,hw,t])=>{let b=base;for(const a of[-l*.32,l*.32]){const d=Math.abs(z-a),R=r*1.18;if(d<R)b=Math.max(b,r+Math.sqrt(R*R-d*d))}return[z,Math.min(b,t-.1),t,hw]})));
+ // grille, number plates and dark lamp housings
+ const n0=at(l/2),r0=at(-l/2);
+ for(let k=0;k<3;k++)P.trim.push(bx(n0.w*.8,.025,.05,0,base+.16+k*.07,l/2+.12));
+ P.chrome.push(bx(.5,.13,.03,0,base+.2,-l/2-.12),bx(n0.w*.85,.02,.04,0,base+.37,l/2+.12));
+ for(const x of[-1,1])P.trim.push(bx(n0.w*.62,.18,.04,x*n0.w*.66,base+(n0.t-base)*.68,l/2+.005),bx(r0.w*.74,.18,.04,x*r0.w*.58,base+(r0.t-base)*.68,-l/2-.005));
  const roofs=s.c.map(([z,k,t])=>({z:z*l,w:W*k,y:at(z*l).t+ch*t}));
  P.glass.push(loft(roofs.map(q=>[q.z,at(q.z).t-.08,q.y,q.w,.72])));
  const[,a,b]=roofs;P.paint.push(loft([a,b].map(q=>[q.z,q.y-.02,q.y+.06,q.w*.74,.92])));
@@ -58,21 +72,21 @@ function shape(i){if(cache[i])return cache[i];
  if(s.wing>1){P.paint.push(bx(rw*2.05,.06,.4,0,wy+.1,B+.25));for(const x of[-1,1]){P.trim.push(bx(.07,wy-rear.t+.15,.16,x*rw*.55,(wy+rear.t)/2,B+.3));if(s.wing===3)P.trim.push(bx(.04,.24,.46,x*rw*1.03,wy+.1,B+.25))}}
  if(s.scoop)P.trim.push(bx(W*.55,.14,l*.14,0,at(l*.3).t+.04,l*.3));
  if(s.rack){const y=b.y+.14;for(const z of[a.z+.2,b.z-.2])P.trim.push(bx(b.w*1.7,.06,.08,0,y,z));for(const x of[-.5,0,.5])P.head.push(rod(.08,.08,x*b.w,y+.08,b.z-.1,'z'))}
- const tw=.36,tyre=new THREE.LatheGeometry([[.68,-.5],[.92,-.5],[1,-.32],[1,.32],[.92,.5],[.68,.5]].map(([a,y])=>new THREE.Vector2(a*r,y*tw)),18).rotateZ(Math.PI/2);
- const rim=[new THREE.TorusGeometry(r*.66,r*.05,4,18).rotateY(Math.PI/2).translate(tw*.46,0,0),rod(r*.17,.1,tw*.46,0,0)];
+ const tw=.36,tyre=new THREE.LatheGeometry([[.68,-.5],[.92,-.5],[1,-.32],[1,.32],[.92,.5],[.68,.5]].map(([a,y])=>new THREE.Vector2(a*r,y*tw)),24).rotateZ(Math.PI/2);
+ const rim=[new THREE.TorusGeometry(r*.5,r*.025,4,18).rotateY(Math.PI/2).translate(tw*.42,0,0),new THREE.TorusGeometry(r*.66,r*.05,4,18).rotateY(Math.PI/2).translate(tw*.46,0,0),rod(r*.17,.1,tw*.46,0,0)];
  for(let k=0;k<s.n;k++)rim.push(bx(.05,r*.54,r*(s.n>6?.09:.18),tw*.45,r*.39,0).rotateX(k/s.n*Math.PI*2));
  const body={};for(const k in P)body[k]=merge(P[k]);
  return cache[i]={body,tyre:clean(tyre),rim:merge(rim),disc:clean(rod(r*.56,.05,tw*.22,0,0,'x',16)),cal:clean(bx(.07,r*.3,r*.45,tw*.3,0,-r*.4)),wheels:[-1,1].flatMap(x=>[1,-1].map(f=>[x,f,x*(at(f*l*.32).w-.1),r,f*l*.32])),back:B}}
-const phong=(color,shininess,specular,o)=>new THREE.MeshPhongMaterial({color,shininess,specular,flatShading:true,...o});
+const phong=(color,shininess,specular,o)=>new THREE.MeshPhongMaterial({color,shininess,specular,...o});
 const flat=color=>new THREE.MeshBasicMaterial({color});
 const M={trim:new THREE.MeshLambertMaterial({color:0x14161c}),rubber:new THREE.MeshLambertMaterial({color:0x0d0d10}),glass:phong(0x0b1830,120,0x99bbff),chrome:phong(0xb9c0cc,90,0xffffff),head:flat(0xeaf6ff),cal:flat(0xd8232f),flame:flat(0x2ec5ff)};
 const cached={},use=(k,f)=>cached[k]||(cached[k]=f());
 export const FINISH=['gloss','metallic','matte'];
 const tint=(geo,color)=>{const n=geo.attributes.position.count,k=new THREE.Color(color),a=new Float32Array(n*3);for(let i=0;i<n;i++)a.set([k.r,k.g,k.b],i*3);const g=geo.clone();g.setAttribute('color',new THREE.Float32BufferAttribute(a,3));return g};
-const solid=new THREE.MeshLambertMaterial({vertexColors:true,flatShading:true});
+const solid=new THREE.MeshLambertMaterial({vertexColors:true});
 export function buildCar(spec,paint,wheelColor,finish='gloss',lite=false){
  const S=shape(CARS.indexOf(spec)),g=new THREE.Group(),chassis=new THREE.Group();g.add(chassis);
- const pm=use(paint+finish+lite,()=>lite||finish==='matte'?new THREE.MeshLambertMaterial({color:paint,flatShading:true}):finish==='metallic'?phong(paint,28,0xaaaaaa):phong(paint,110,0x666666));
+ const pm=use(paint+finish+lite,()=>lite||finish==='matte'?new THREE.MeshLambertMaterial({color:paint}):finish==='metallic'?phong(paint,28,0xaaaaaa):phong(paint,110,0x666666));
  const wm=use('w'+wheelColor,()=>phong(wheelColor,60,0xffffff));
  const brake=flat(0x550000),reverse=flat(0x777777);
  const mats={paint:pm,trim:M.trim,glass:M.glass,chrome:M.chrome,head:M.head,tail:brake,rev:reverse};

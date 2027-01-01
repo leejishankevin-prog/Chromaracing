@@ -1,12 +1,15 @@
 import {N} from './world.js';
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-const DIFF={easy:[.84,.8],normal:[.93,1],hard:[1,1.15]}; // speed factor, cornering skill
+const DIFF={easy:[.86,.85,.97],normal:[.99,1.15,1.07],hard:[1.08,1.38,1.2]}; // speed factor, cornering skill
 const STYLE=[{c:.9,b:.7,lane:.45},{c:1,b:1,lane:.3},{c:1.08,b:1.25,lane:.15}]; // cautious, balanced, aggressive
 export function place(c,tr,i,u){const q=tr.s[(i+N)%N];Object.assign(c,{x:q.x+Math.cos(q.h)*u,z:q.z-Math.sin(q.h)*u,a:q.h,y:q.y,vx:0,vz:0,i:(i+N)%N,u,stuck:0})}
 export function makeCar(spec,slot,tr){const back=4+slot*3,c={spec,prog:-back,lapStart:0,best:0,done:0,nitro:1,style:STYLE[slot%3],vary:.96+Math.random()*.06,lane:0,steer:0};place(c,tr,N-back,slot%2?3.5:-3.5);return c}
 export function think(c,tr,cars,diff){
- const[fs,skill]=DIFF[diff],v=Math.hypot(c.vx,c.vz),st=c.style,[top,,hand,,brake]=c.spec.s;
- let want=top*fs*c.vary;
+ const[fs,skill,power]=DIFF[diff],lead=cars[0].prog-c.prog;
+ // on hard, a rival that falls behind pushes a little harder
+ c.power=power*(diff==='hard'&&lead>0?1+Math.min(.07,lead/1500):1);
+ const v=Math.hypot(c.vx,c.vz),st=c.style,[top,,hand,,brake]=c.spec.s;
+ let want=top*fs*c.vary*(c.power/power);
  for(let j=0;j<40;j+=2){const k=tr.s[(c.i+j)%N].k;if(k>.001){const corner=hand*.5*st.c*skill/k;want=Math.min(want,Math.sqrt(corner*corner+brake*st.b*j*tr.ds))}}
  let lane=(c.style===STYLE[2]?-1:1)*tr.w*st.lane*Math.sin(c.i/37+c.vary*90);
  for(const o of cars)if(o!==c){const d=o.prog-c.prog;if(d>0&&d*tr.ds<14&&Math.abs(o.u-c.u)<3){lane=o.u+(o.u>0?-4.5:4.5);if(st===STYLE[0])want=Math.min(want,Math.hypot(o.vx,o.vz)+4)}}
@@ -18,14 +21,14 @@ export function think(c,tr,cars,diff){
  c.lane+=(clamp(lane,-tr.w+2,tr.w-2)-c.lane)*.05;
  const j=(c.i+3+(v/12|0))%N,q=tr.s[j],tx=q.x+Math.cos(q.h)*c.lane,tz=q.z-Math.sin(q.h)*c.lane;
  const err=wrap(Math.atan2(tx-c.x,tz-c.z)-c.a);
- return{gas:v<want?1:0,brake:v>want+3?1:0,steer:clamp(err*3,-1,1),hand:0,nitro:diff!=='easy'&&tr.s[(c.i+20)%N].k<.002&&c.nitro>.5};
+ return{gas:v<want?1:0,brake:v>want+3?1:0,steer:clamp(err*3,-1,1),hand:0,nitro:diff!=='easy'&&tr.s[(c.i+20)%N].k<.002&&c.nitro>(diff==='hard'?.08:.5)};
 }
 export function drive(c,inp,tr,dt){
  const[top,acc,hand,grip,brake,nit]=c.spec.s,fx=Math.sin(c.a),fz=Math.cos(c.a);
  let f=c.vx*fx+c.vz*fz,l=c.vx*fz-c.vz*fx;
- const boost=inp.nitro&&c.nitro>0,off=Math.abs(c.u)>tr.w+1,max=top*(boost?1.22:1)*(off?.5:1);
+ const boost=inp.nitro&&c.nitro>0,off=Math.abs(c.u)>tr.w+1,max=top*(c.power||1)*(boost?1.22:1)*(off?.5:1);
  c.nitro=clamp(c.nitro+(boost?-.35:.06)*dt,0,1);
- if(inp.gas||boost)f+=(acc*Math.max(0,1-(f/max)**2)+(boost?nit:0))*dt;
+ if(inp.gas||boost)f+=(acc*(c.power||1)*Math.max(0,1-(f/max)**2)+(boost?nit:0))*dt;
  if(inp.brake)f-=(f>1?brake:acc*.5)*dt;
  f=Math.max(f,-15);f*=1-(off&&Math.abs(f)>max?1.5:inp.gas?0:.35)*dt;
  c.steer+=(inp.steer-c.steer)*Math.min(1,dt*10);
