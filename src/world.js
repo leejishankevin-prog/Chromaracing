@@ -4,7 +4,7 @@ export const N=700;
 const mats=new Map(),mat=(c,glow)=>{const k=c+'|'+!!glow;if(!mats.has(k))mats.set(k,glow?new THREE.MeshBasicMaterial({color:c}):new THREE.MeshLambertMaterial({color:c,flatShading:true}));return mats.get(k)};
 const box=new THREE.BoxGeometry(1,1,1),cone=new THREE.ConeGeometry(.5,1,6),rock=new THREE.DodecahedronGeometry(.5),oct=new THREE.OctahedronGeometry(.5),cyl=new THREE.CylinderGeometry(.5,.5,1,6),roof=new THREE.ConeGeometry(.75,1,4).rotateY(Math.PI/4);
 // [base geo, base size, top geo, top size]
-const SCEN={palm:[cyl,[1,10,1],oct,[9,2,9]],pine:[cyl,[1.2,4,1.2],cone,[8,13,8]],rock:[rock,[16,12,14],rock,[9,12,9]],tower:[box,[16,34,16],box,[17,1,17]],peak:[cone,[22,24,22],cone,[9,10,9]],crate:[box,[14,6,8],box,[8,5,7]],house:[box,[9,6,8],roof,[10,4,9]],crystal:[cyl,[3,18,3],oct,[10,14,10]]};
+const SCEN={palm:[cyl,[1,10,1],oct,[9,2,9]],pine:[cyl,[1.2,4,1.2],cone,[8,13,8]],rock:[rock,[16,12,14],rock,[9,12,9]],tower:[box,[16,34,16],box,[17,1,17]],peak:[cone,[22,24,22],cone,[9,10,9]],crate:[box,[14,6,8],box,[8,5,7]],house:[box,[9,6,8],roof,[10,4,9]],sakura:[cyl,[1.5,5,1.5],rock,[10,8,10]],autumn:[cyl,[1.4,4,1.4],oct,[9,11,9]],acacia:[cyl,[1.2,7,1.2],rock,[14,3,14]],volcano:[cone,[24,20,24],oct,[5,7,5]],dome:[cyl,[14,3,14],rock,[13,9,13]],crystal:[cyl,[3,18,3],oct,[10,14,10]]};
 export function buildTrack(t,density){
  const g=new THREE.Group(),curve=new THREE.CatmullRomCurve3(points(t).map(p=>new THREE.Vector3(...p)),true);
  const p=curve.getSpacedPoints(N).slice(0,N),len=curve.getLength(),ds=len/N;

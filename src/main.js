@@ -13,6 +13,7 @@ const GFX={performance:[600,90,350],balanced:[720,140,450],quality:[1080,500,100
 let S={gfx:'performance',master:.8,engine:.6,sfx:.7,music:.3,mute:false,fps:false,paint:{},wheel:'#d5d9e0',bests:{},finish:{},dist:1,mph:false,mode:'race',drift:true,ghosts:{},car:0,track:0,diff:'normal',laps:3};
 try{Object.assign(S,JSON.parse(localStorage.chromaracing||'{}'))}catch{}
 if(S.ver!==5){S.ver=5;S.bests={}}
+if(S.tv!==11){S.tv=11;delete S.bests[8];delete S.ghosts[8]}
 const save=()=>{try{localStorage.chromaracing=JSON.stringify(S)}catch{}};
 let renderer;try{renderer=new THREE.WebGLRenderer({canvas:$('#gl'),powerPreference:'high-performance'})}catch(e){ui.textContent='Chromaracing needs WebGL. Turn on hardware acceleration in Chrome settings, then reload.';throw e}
 $('#gl').addEventListener('webglcontextlost',e=>{e.preventDefault();state='menu';ui.textContent='Graphics stopped. Reload the page to continue.'});
@@ -50,11 +51,11 @@ function start(){state='race';scale=1;resize();clear();leaveRoom();load();const 
  mapBase={k,X:x=>80-(x-(Math.max(...xs)+Math.min(...xs))/2)*k,Y:z=>80-(z-(Math.max(...zs)+Math.min(...zs))/2)*k};
  clock=-5.5;lastCount=-1;camMode=0;state='race';show('');hud.hidden=false;snap=true}
 const btn=(a,label,on)=>`<button data-a="${a}" class="${on?'on':''}">${label}</button>`;
-const path=t=>{const p=buildPreview(t);return`<svg viewBox="-420 -360 840 720"><path d="${p}" fill="none" stroke="#${t.b.toString(16).padStart(6,'0')}" stroke-width="30"/></svg>`};
+const path=t=>{const p=buildPreview(t);return`<svg viewBox="-460 -360 920 720"><path d="${p}" fill="none" stroke="#${t.b.toString(16).padStart(6,'0')}" stroke-width="30"/></svg>`};
 const buildPreview=t=>new THREE.CatmullRomCurve3(points(t).map(p=>new THREE.Vector3(...p)),true).getPoints(60).map((p,i)=>(i?'L':'M')+(-p.x|0)+' '+(-p.z|0)).join('')+'Z';
 const time=s=>s?`${s/60|0}:${(s%60).toFixed(2).padStart(5,'0')}`:'none yet';
 function show(name){screen=name;const c=CARS[S.car],t=TRACKS[S.track];let h='';
- if(name==='main')h=`<h1>CHROMARACING</h1><small>Version 10</small><div class="col">${btn('go:config','Quick race')}${btn('go:garage','Car garage')}${btn('go:tracks','Track selection')}${btn('go:settings','Settings')}</div>`;
+ if(name==='main')h=`<h1>CHROMARACING</h1><small>Version 11</small><div class="col">${btn('go:config','Quick race')}${btn('go:garage','Car garage')}${btn('go:tracks','Track selection')}${btn('go:settings','Settings')}</div>`;
  if(name==='garage')h=`<h2>${c.name}</h2>${['Top speed','Acceleration','Handling','Grip','Braking','Nitro'].map((n,i)=>`${n}<div class="bar"><i style="width:${c.s[i]/[70,28,3,9,43,22][i]*100}%"></i></div>`).join('')}Paint<br>${PAINT.map(p=>`<button class="sw" aria-label="paint ${p}" data-a="paint:${p}" style="background:${p}"></button>`).join('')}<br>Wheels<br>${WHEEL.map(p=>`<button class="sw" aria-label="wheel ${p}" data-a="wheel:${p}" style="background:${p}"></button>`).join('')}<br><br>Finish<br>${FINISH.map(f=>btn('finish:'+f,f,f===(S.finish[S.car]||'gloss'))).join('')}<br>View<br>${Object.keys(VIEWS).map(v=>btn('view:'+v,v,v===view)).join('')}<br>${btn('car:-1','Previous')}${btn('car:1','Next')}${btn('go:main','Confirm car')}`;
  if(name==='tracks')h=`<h2>Choose a track</h2><div class="grid">${TRACKS.map((t,i)=>btn('track:'+i,`${path(t)}${t.name}<small>${t.desc}<br>Difficulty ${'★'.repeat(t.diff)}<br>Best lap ${time(S.bests[i])}</small>`,i===S.track)).join('')}</div>${btn('random','Random track')}${btn('go:main','Back')}`;
  if(name==='config')h=`<h2>Race setup</h2><p>${c.name} at ${t.name}</p>AI difficulty<br>${['easy','normal','hard'].map(d=>btn('diff:'+d,d,d===S.diff)).join('')}<br>Laps<br>${[1,3,5].map(n=>btn('laps:'+n,n,n===S.laps)).join('')}<br>Mode<br>${btn('mode:race','Race',S.mode==='race')}${btn('mode:trial','Time trial',S.mode==='trial')}<br>${btn('start','Start race')}<br>${btn('go:garage','Change car')}${btn('go:tracks','Change track')}${btn('go:main','Back')}`;
@@ -67,7 +68,7 @@ function act(a){const[k,v]=a.split(':');A.init(S);A.beep(k==='start'?660:440);
  if(k==='go'){if(v!=='garage'&&preview){clear();leaveRoom()}if(v==='settings')back=screen;show(v);if(v==='garage')showPreview()}
  if(k==='car'){S.car=(S.car+ +v+10)%10;showPreview();show('garage')}
  if(k==='paint'){S.paint[S.car]=v;showPreview()}if(k==='wheel'){S.wheel=v;showPreview()}
- if(k==='track'||k==='random'){if(preview){clear();leaveRoom()}S.track=v?+v:Math.random()*10|0;clear();load();show('config')}
+ if(k==='track'||k==='random'){if(preview){clear();leaveRoom()}S.track=v?+v:Math.random()*TRACKS.length|0;clear();load();show('config')}
  if(k==='diff'){S.diff=v;show('config')}if(k==='laps'){S.laps=+v;show('config')}
  if(k==='gfx'){S.gfx=v;resize();show('settings')}if(k==='mute'||k==='fps'){S[k]=!S[k];show('settings')}
  if(k==='mph'){S.mph=!S.mph;show('settings')}if(k==='dist'){S.dist=(S.dist+1)%3;show('settings')}if(k==='mode'){S.mode=v;show('config')}if(k==='drift'){S.drift=!S.drift;show('settings')}if(k==='start')start();if(k==='pause'&&state==='race'&&screen!=='results'){state='pause';show('pause')}if(k==='resume'){state='race';show('')}
