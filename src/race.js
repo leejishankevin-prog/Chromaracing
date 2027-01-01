@@ -10,6 +10,11 @@ export function think(c,tr,cars,diff){
  for(let j=0;j<40;j+=2){const k=tr.s[(c.i+j)%N].k;if(k>.001){const corner=hand*.5*st.c*skill/k;want=Math.min(want,Math.sqrt(corner*corner+brake*st.b*j*tr.ds))}}
  let lane=(c.style===STYLE[2]?-1:1)*tr.w*st.lane*Math.sin(c.i/37+c.vary*90);
  for(const o of cars)if(o!==c){const d=o.prog-c.prog;if(d>0&&d*tr.ds<14&&Math.abs(o.u-c.u)<3){lane=o.u+(o.u>0?-4.5:4.5);if(st===STYLE[0])want=Math.min(want,Math.hypot(o.vx,o.vz)+4)}}
+ let bend=0;for(let j=4;j<24;j+=4)bend+=wrap(tr.s[(c.i+j+4)%N].h-tr.s[(c.i+j)%N].h);
+ if(Math.abs(bend)>.35)lane=Math.sign(bend)*tr.w*(st===STYLE[2]?.65:.4);
+ for(const o of cars)if(o!==c&&Math.abs(o.y-c.y)<3){const d=(o.prog-c.prog)*tr.ds;if(st!==STYLE[0]&&diff!=='easy'&&d<-3&&d>-12&&Math.abs(bend)<.35)lane=o.u*(diff==='hard'?.9:.5);
+  if(d>0&&d<14&&Math.abs(o.u-c.u)<3){lane=o.u+(o.u>0?-4.5:4.5);if(d<6)want=Math.min(want,Math.max(8,Math.hypot(o.vx,o.vz)+2))}}
+ if(Math.abs(c.u)>tr.w)want=Math.min(want,top*.5);
  c.lane+=(clamp(lane,-tr.w+2,tr.w-2)-c.lane)*.05;
  const j=(c.i+3+(v/12|0))%N,q=tr.s[j],tx=q.x+Math.cos(q.h)*c.lane,tz=q.z-Math.sin(q.h)*c.lane;
  const err=wrap(Math.atan2(tx-c.x,tz-c.z)-c.a);
@@ -24,12 +29,12 @@ export function drive(c,inp,tr,dt){
  if(inp.brake)f-=(f>1?brake:acc*.5)*dt;
  f=Math.max(f,-15);f*=1-(off&&Math.abs(f)>max?1.5:inp.gas?0:.35)*dt;
  c.steer+=(inp.steer-c.steer)*Math.min(1,dt*10);
- c.a+=c.steer*hand*(inp.hand?1.4:1)*clamp(f/10,-1,1)/(1+Math.abs(f)/65)*dt;
+ c.a+=c.steer*hand*(inp.hand?1.55:inp.brake&&f>10?1.12:1)*clamp(f/10,-1,1)/(1+Math.abs(f)/65)*dt;
  // velocity keeps its old direction; grip pulls it toward the new heading
  const nx=Math.sin(c.a),nz=Math.cos(c.a),wx=fx*f+fz*l,wz=fz*f-fx*l;f=wx*nx+wz*nz;l=wx*nz-wz*nx;
- l*=Math.exp(-grip*(inp.hand?.25:1)*(tr.s[c.i].ice?.5:1)*dt);
+ l*=Math.exp(-grip*(inp.hand?.22:inp.gas&&Math.abs(l)>5?.7:1)*(tr.s[c.i].ice?.5:1)*dt);
  c.vx=nx*f+nz*l;c.vz=nz*f-nx*l;c.x+=c.vx*dt;c.z+=c.vz*dt;
- c.slide=Math.abs(l);c.boost=boost;c.braking=inp.brake;c.speed=f;
+ c.gas=inp.gas;c.slide=Math.abs(l);c.boost=boost;c.braking=inp.brake;c.speed=f;
  // progress only advances through nearby samples, so sections cannot be skipped
  let bi=c.i,bd=1e9;for(let j=-6;j<=6;j++){const i=(c.i+j+N)%N,q=tr.s[i],d=(q.x-c.x)**2+(q.z-c.z)**2;if(d<bd){bd=d;bi=i}}
  c.prog+=((bi-c.i+N*1.5)%N)-N/2;c.i=bi;

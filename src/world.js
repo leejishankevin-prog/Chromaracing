@@ -30,6 +30,8 @@ export function buildTrack(t,density){
  flat(t.w*2,4,0xffffff,s[0].x,s[0].y+.1,s[0].z).rotation.z=s[0].h;
  for(const side of[-1,1]){const m=new THREE.Mesh(box,mat(0x222222));m.scale.set(1,9,1);m.position.set(s[0].x+Math.cos(s[0].h)*side*(t.w+2),s[0].y+4.5,s[0].z-Math.sin(s[0].h)*side*(t.w+2));g.add(m)}
  const banner=new THREE.Mesh(box,mat(0xffb000,1));banner.scale.set(t.w*2+5,1.6,.5);banner.position.set(s[0].x,s[0].y+9,s[0].z);banner.rotation.y=s[0].h;g.add(banner);
+ const marks=new THREE.InstancedMesh(box,mat(t.glow||0xf2f2f2,1),Math.ceil(N/5)*2),o=new THREE.Object3D();let n2=0;
+ for(let i=0;i<N;i+=5)for(const u of[-t.w-3,t.w+3]){const q=s[i];o.position.set(q.x+Math.cos(q.h)*u,q.y+.6,q.z-Math.sin(q.h)*u);o.scale.set(.25,1.2,.25);o.updateMatrix();marks.setMatrixAt(n2++,o.matrix)}g.add(marks);
  const[bg,bs,tg,ts]=SCEN[t.shape],spots=[];let seed=t.name.length*97;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
  for(let n=0;n<density*20&&spots.length<density;n++){const q=s[rnd()*N|0],u=(rnd()<.5?-1:1)*(t.w+24+rnd()*90),x=q.x+Math.cos(q.h)*u,z=q.z-Math.sin(q.h)*u;
   if((!t.sea||x>-450)&&s.every((o,i)=>i%4||Math.hypot(o.x-x,o.z-z)>t.w+22))spots.push([x,z,.7+rnd()*.7])}
