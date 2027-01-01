@@ -1,6 +1,6 @@
 import {N} from './world.js';
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-const DIFF={easy:[.86,.85,.97],normal:[.99,1.15,1.07],hard:[1.08,1.38,1.2]}; // speed factor, cornering skill
+const DIFF={easy:[.86,.85,.97],normal:[1.02,1.22,1.12],hard:[1.12,1.46,1.29]}; // speed factor, cornering skill
 const STYLE=[{c:.9,b:.7,lane:.45},{c:1,b:1,lane:.3},{c:1.08,b:1.25,lane:.15}]; // cautious, balanced, aggressive
 export function place(c,tr,i,u){const q=tr.s[(i+N)%N];Object.assign(c,{x:q.x+Math.cos(q.h)*u,z:q.z-Math.sin(q.h)*u,a:q.h,y:q.y,vx:0,vz:0,i:(i+N)%N,u,stuck:0})}
 export function makeCar(spec,slot,tr){const back=4+slot*3,c={spec,prog:-back,lapStart:0,best:0,done:0,nitro:1,style:STYLE[slot%3],vary:.96+Math.random()*.06,lane:0,steer:0};place(c,tr,N-back,slot%2?3.5:-3.5);return c}
@@ -26,7 +26,8 @@ export function think(c,tr,cars,diff){
 export function drive(c,inp,tr,dt){
  const[top,acc,hand,grip,brake,nit]=c.spec.s,fx=Math.sin(c.a),fz=Math.cos(c.a);
  let f=c.vx*fx+c.vz*fz,l=c.vx*fz-c.vz*fx;
- const boost=inp.nitro&&c.nitro>0,off=Math.abs(c.u)>tr.w+1,max=top*(c.power||1)*(boost?1.22:1)*(off?.5:1);
+ if(c.nitro<=0)c.locked=true;else if(c.nitro>=.5)c.locked=false;
+ const boost=inp.nitro&&!c.locked&&c.nitro>0,off=Math.abs(c.u)>tr.w+1,max=top*(c.power||1)*(boost?1.22:1)*(off?.5:1);
  c.nitro=clamp(c.nitro+(boost?-.35:.06)*dt,0,1);
  if(inp.gas||boost)f+=(acc*(c.power||1)*Math.max(0,1-(f/max)**2)+(boost?nit:0))*dt;
  if(inp.brake)f-=(f>1?brake:acc*.5)*dt;
