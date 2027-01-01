@@ -4,7 +4,7 @@ export const N=700;
 const mats=new Map(),mat=(c,glow)=>{const k=c+'|'+!!glow;if(!mats.has(k))mats.set(k,glow?new THREE.MeshBasicMaterial({color:c}):new THREE.MeshLambertMaterial({color:c,flatShading:true}));return mats.get(k)};
 const box=new THREE.BoxGeometry(1,1,1),cone=new THREE.ConeGeometry(.5,1,6),rock=new THREE.DodecahedronGeometry(.5),oct=new THREE.OctahedronGeometry(.5),cyl=new THREE.CylinderGeometry(.5,.5,1,6),roof=new THREE.ConeGeometry(.75,1,4).rotateY(Math.PI/4);
 // [base geo, base size, top geo, top size]
-const SCEN={palm:[cyl,[1,10,1],oct,[9,2,9]],pine:[cyl,[1.2,4,1.2],cone,[8,13,8]],rock:[rock,[16,12,14],rock,[9,12,9]],tower:[box,[16,34,16],box,[17,1,17]],peak:[cone,[36,32,36],cone,[14,12,14]],crate:[box,[14,6,8],box,[8,5,7]],house:[box,[9,6,8],roof,[10,4,9]],crystal:[cyl,[3,18,3],oct,[10,14,10]]};
+const SCEN={palm:[cyl,[1,10,1],oct,[9,2,9]],pine:[cyl,[1.2,4,1.2],cone,[8,13,8]],rock:[rock,[16,12,14],rock,[9,12,9]],tower:[box,[16,34,16],box,[17,1,17]],peak:[cone,[22,24,22],cone,[9,10,9]],crate:[box,[14,6,8],box,[8,5,7]],house:[box,[9,6,8],roof,[10,4,9]],crystal:[cyl,[3,18,3],oct,[10,14,10]]};
 export function buildTrack(t,density){
  const g=new THREE.Group(),curve=new THREE.CatmullRomCurve3(points(t).map(p=>new THREE.Vector3(...p)),true);
  const p=curve.getSpacedPoints(N).slice(0,N),len=curve.getLength(),ds=len/N;
@@ -34,8 +34,9 @@ export function buildTrack(t,density){
  for(let n=0;n<density*20&&spots.length<density;n++){const q=s[rnd()*N|0],u=(rnd()<.5?-1:1)*(t.w+24+rnd()*90),x=q.x+Math.cos(q.h)*u,z=q.z-Math.sin(q.h)*u;
   if((!t.sea||x>-450)&&s.every((o,i)=>i%4||Math.hypot(o.x-x,o.z-z)>t.w+22))spots.push([x,z,.7+rnd()*.7])}
  const m=new THREE.Object3D();
- [[bg,bs,t.a,0],[tg,ts,t.b,bs[1]]].forEach(([geo,size,color,y],part)=>{const inst=new THREE.InstancedMesh(geo,mat(color,t.night&&part),spots.length);
-  spots.forEach(([x,z,k],i)=>{m.position.set(x,(y+size[1]/2)*k,z);m.scale.set(size[0]*k,size[1]*k,size[2]*k);m.updateMatrix();inst.setMatrixAt(i,m.matrix)});g.add(inst)});
+ const cells={};for(const p of spots)(cells[Math.floor(p[0]/220)+','+Math.floor(p[1]/220)]||=[]).push(p);
+ for(const list of Object.values(cells))[[bg,bs,t.a,0],[tg,ts,t.b,bs[1]]].forEach(([geo,size,color,y],part)=>{const inst=new THREE.InstancedMesh(geo,mat(color,t.night&&part),list.length);
+  list.forEach(([x,z,k],i)=>{m.position.set(x,(y+size[1]/2)*k,z);m.scale.set(size[0]*k,size[1]*k,size[2]*k);m.updateMatrix();inst.setMatrixAt(i,m.matrix)});g.add(inst)});
  return{g,s,ds,len,w:t.w};
 }
 export function buildCar(spec,paint,wheelColor){

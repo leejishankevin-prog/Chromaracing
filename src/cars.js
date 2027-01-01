@@ -68,6 +68,8 @@ const flat=color=>new THREE.MeshBasicMaterial({color});
 const M={trim:new THREE.MeshLambertMaterial({color:0x14161c}),rubber:new THREE.MeshLambertMaterial({color:0x0d0d10}),glass:phong(0x0b1830,120,0x99bbff),chrome:phong(0xb9c0cc,90,0xffffff),head:flat(0xeaf6ff),cal:flat(0xd8232f),flame:flat(0x2ec5ff)};
 const cached={},use=(k,f)=>cached[k]||(cached[k]=f());
 export const FINISH=['gloss','metallic','matte'];
+const tint=(geo,color)=>{const n=geo.attributes.position.count,k=new THREE.Color(color),a=new Float32Array(n*3);for(let i=0;i<n;i++)a.set([k.r,k.g,k.b],i*3);const g=geo.clone();g.setAttribute('color',new THREE.Float32BufferAttribute(a,3));return g};
+const solid=new THREE.MeshLambertMaterial({vertexColors:true,flatShading:true});
 export function buildCar(spec,paint,wheelColor,finish='gloss',lite=false){
  const S=shape(CARS.indexOf(spec)),g=new THREE.Group(),chassis=new THREE.Group();g.add(chassis);
  const pm=use(paint+finish+lite,()=>lite||finish==='matte'?new THREE.MeshLambertMaterial({color:paint,flatShading:true}):finish==='metallic'?phong(paint,28,0xaaaaaa):phong(paint,110,0x666666));
@@ -75,8 +77,10 @@ export function buildCar(spec,paint,wheelColor,finish='gloss',lite=false){
  const brake=flat(0x550000),reverse=flat(0x777777);
  const mats={paint:pm,trim:M.trim,glass:M.glass,chrome:M.chrome,head:M.head,tail:brake,rev:reverse};
  const add=(geo,m,par)=>{const o=new THREE.Mesh(geo,m);par.add(o);return o};
- for(const k in mats)add(S.body[k],mats[k],chassis);
+ const B=S.body,i=CARS.indexOf(spec);
+ if(lite){add(use('b'+i+paint,()=>mergeGeometries([tint(B.paint,paint),tint(B.trim,0x14161c),tint(B.glass,0x0b1830),tint(B.chrome,0xb9c0cc),tint(B.head,0xeaf6ff)])),solid,chassis);add(B.tail,brake,chassis);add(B.rev,reverse,chassis)}
+ else for(const k in mats)add(B[k],mats[k],chassis);
  const wheels=[],front=[];for(const[x,f,px,py,pz]of S.wheels){const pivot=new THREE.Group(),spin=new THREE.Group(),face=new THREE.Group();pivot.position.set(px,py,pz);g.add(pivot);pivot.add(spin);spin.add(face);face.rotation.y=x<0?Math.PI:0;
-  add(S.tyre,M.rubber,face);add(S.rim,wm,face);if(!lite){add(S.disc,M.chrome,face);add(S.cal,M.cal,pivot).scale.x=x}wheels.push(spin);if(f>0)front.push(pivot)}
+  if(lite)add(use('h'+i+wheelColor,()=>mergeGeometries([tint(S.tyre,0x0d0d10),tint(S.rim,wheelColor)])),solid,face);else{add(S.tyre,M.rubber,face);add(S.rim,wm,face);add(S.disc,M.chrome,face);add(S.cal,M.cal,pivot).scale.x=x}wheels.push(spin);if(f>0)front.push(pivot)}
  const flame=add(use('fg',()=>new THREE.ConeGeometry(.22,1.6,6).rotateX(-Math.PI/2)),M.flame,chassis);flame.position.set(0,spec.d[8],S.back-1);flame.visible=false;
  return{g,chassis,wheels,front,brake,reverse,flame}}
