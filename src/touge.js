@@ -62,6 +62,14 @@ export function step(c,hit,track,dt){const q=track.s[c.i],angle=Math.abs(c.slip|
   G.cur+=(40+a*90)*(.4+sp)*(.4+ln*.8)*(1+Math.min(1.5,q.k*40))*(.6+.4*sm)*G.mult*dt;G.time+=dt;G.drift+=dt;G.quality+=(a*.3+sp*.2+ln*.3+sm*.2)*dt;G.bend=Math.max(G.bend||0,q.k);G.gap=0;G.corner=bend}
  else{G.gap+=dt;if(!bend)G.corner=false;if(G.gap>.35&&G.time)bank();if(G.gap>2.2){G.mult=1;G.build=0}}
  G.last=angle}
+// CPU driver for tandem runs: brakes for bends and flicks the handbrake into the tight ones
+const PACE={easy:[34,15],normal:[42,21],hard:[50,28]};
+export function cpu(c,track,diff,dt){const s=track.s,[vmax,lat]=PACE[diff],at=j=>s[Math.min(N-1,c.i+j)],v=Math.hypot(c.vx,c.vz),q=at(3+(v/12|0));
+ let want=vmax;for(let j=0;j<18;j+=2){const k=at(j).k;if(k>.002)want=Math.min(want,Math.sqrt(lat/k+j*track.ds*26))}
+ const err=wrap(Math.atan2(q.x-c.x,q.z-c.z)-c.a),out=drive(c,{gas:v<want?1:0,brake:v>want+3?1:0,steer:clamp(err*2.5,-1,1),hand:at(5).k>.018&&Math.abs(c.slip||0)<.35?1:0},track,dt);
+ c.stuck=v<3?(c.stuck||0)+dt:0;if(c.stuck>3)R.place(c,track,c.i,0);return out}
+export const NEED=10;
+export const drifted=()=>G?G.drift:0;
 export const finish=()=>{bank();return{score:G.total,mult:G.maxMult,grade:G.best,perfect:G.perfect,time:G.drift}};
 export function effects(c,track,dt,showGuide){if(!G)return;const{d}=G,drifting=Math.abs(c.slip||0)>.22&&c.speed>10;
  const put=(m,i,x,y,z,sx,sy,sz,ry)=>{d.position.set(x,y,z);d.scale.set(sx,sy,sz);d.rotation.set(0,ry,0);d.updateMatrix();m.setMatrixAt(i,d.matrix);m.instanceMatrix.needsUpdate=true};

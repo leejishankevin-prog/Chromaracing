@@ -13,7 +13,7 @@ const ST=[
 {p:[[-.5,.7,.7],[-.3,.95,.9],[0,.85,.75],[.25,.9,.7],[.5,.6,.35]],c:[[-.3,.6,.05],[-.1,.55,1],[.1,.55,.9],[.34,.65,.05]],head:3,tail:0,wing:0,n:3,ex:1},
 {p:[[-.5,1,1],[-.3,1,1.05],[-.02,.85,.8],[.28,.92,.7],[.5,.75,.3]],c:[[-.4,.65,.05],[-.24,.6,1],[-.08,.6,.95],[.14,.75,.05]],head:2,tail:0,wing:3,n:5,ex:4,scoop:1},
 {p:[[-.5,.95,.85],[-.3,1,.95],[0,.88,.75],[.3,1,.8],[.5,.65,.3]],c:[[-.28,.7,.05],[-.08,.6,1],[.12,.6,1],[.3,.72,.05]],head:1,tail:0,wing:2,n:9,ex:2},
-{p:[[-.5,.92,.95],[-.3,1,1.02],[0,.93,.88],[.3,.97,.8],[.5,.76,.5]],c:[[-.46,.74,.1],[-.24,.66,1],[.05,.66,1],[.24,.8,.05]],head:1,tail:1,wing:1,n:6,ex:1}];
+{p:[[-.5,.92,.92],[-.3,1,.98],[0,.9,.86],[.3,.97,.76],[.5,.86,.46]],c:[[-.42,.72,.08],[-.2,.65,1],[.07,.65,1],[.25,.78,.05]],head:1,tail:1,wing:1,n:6,ex:1}];
 function loft(S){ // S: [z, bottom y, top y, half width, top width ratio]
  const v=[],ring=([z,b,t,w,k])=>[[-w*.9,b],[-w,b+(t-b)*.65],[-w*k,t],[w*k,t],[w,b+(t-b)*.65],[w*.9,b]].map(p=>[...p,z]);
  const R=S.map(ring),tri=(a,b,c)=>v.push(...a,...b,...c);
@@ -77,8 +77,11 @@ function shape(i){if(cache[i])return cache[i];
  const rim=[new THREE.TorusGeometry(r*.5,r*.025,4,18).rotateY(Math.PI/2).translate(tw*.42,0,0),new THREE.TorusGeometry(r*.66,r*.05,4,18).rotateY(Math.PI/2).translate(tw*.46,0,0),rod(r*.17,.1,tw*.46,0,0)];
  for(let k=0;k<s.n;k++)rim.push(bx(.05,r*.54,r*(s.n>6?.09:.18),tw*.45,r*.39,0).rotateX(k/s.n*Math.PI*2));
  if(i===10){for(const x of[-.22,.22]){P.head.push(bx(.14,.02,l*.2,x,at(l*.34).t+.015,l*.34));P.head.push(bx(.14,.02,b.z-a.z,x,b.y+.075,(a.z+b.z)/2))}}
+ let stripe;if(i===10){const S2=[];for(let k=2;k<38;k++){const[z,hw,t]=line[k],z2=line[k+1][0];for(const x of[-1,1])S2.push(bx(.03,.13,z2-z+.01,x*(hw+.012),base+(t-base)*.42,(z+z2)/2))}
+  for(const z of[-l*.32,l*.32])for(const x of[-1,1])P.paint.push(new THREE.TorusGeometry(r*1.22,.13,6,14,Math.PI).rotateY(Math.PI/2).translate(x*(at(z).w+.07),r,z));
+  P.trim.push(bx(W*2.3,.07,.5,0,base-.03,l/2-.1));for(const x of[-1,1])P.trim.push(bx(.22,.12,l*.36,x*(W+.04),base+.02,0));stripe=merge(S2)}
  const body={};for(const k in P)body[k]=merge(P[k]);
- return cache[i]={body,tyre:clean(tyre),rim:merge(rim),disc:clean(rod(r*.56,.05,tw*.22,0,0,'x',16)),cal:clean(bx(.07,r*.3,r*.45,tw*.3,0,-r*.4)),wheels:[-1,1].flatMap(x=>[1,-1].map(f=>[x,f,x*(at(f*l*.32).w-.1),r,f*l*.32])),back:B}}
+ return cache[i]={body,stripe,side:at(0).w,mid:base+(at(0).t-base)*.72,tyre:clean(tyre),rim:merge(rim),disc:clean(rod(r*.56,.05,tw*.22,0,0,'x',16)),cal:clean(bx(.07,r*.3,r*.45,tw*.3,0,-r*.4)),wheels:[-1,1].flatMap(x=>[1,-1].map(f=>[x,f,x*(at(f*l*.32).w+(i===10?.08:-.1)),r,f*l*.32])),back:B}}
 const phong=(color,shininess,specular,o)=>new THREE.MeshPhongMaterial({color,shininess,specular,...o});
 const flat=color=>new THREE.MeshBasicMaterial({color});
 const M={trim:new THREE.MeshLambertMaterial({color:0x14161c}),rubber:new THREE.MeshLambertMaterial({color:0x0d0d10}),glass:phong(0x0b1830,120,0x99bbff),chrome:phong(0xb9c0cc,90,0xffffff),head:flat(0xeaf6ff),cal:flat(0xd8232f),flame:flat(0x2ec5ff)};
@@ -96,6 +99,9 @@ export function buildCar(spec,paint,wheelColor,finish='gloss',lite=false){
  const B=S.body,i=id;
  if(lite){add(use('b'+i+paint,()=>mergeGeometries([tint(B.paint,paint),tint(B.trim,0x14161c),tint(B.glass,0x0b1830),tint(B.chrome,0xb9c0cc),tint(B.head,0xeaf6ff)])),solid,chassis);add(B.tail,brake,chassis);add(B.rev,reverse,chassis)}
  else for(const k in mats)add(B[k],mats[k],chassis);
+ if(id===10){add(S.stripe,use('stripe',()=>flat(0xff7a1a)),chassis);
+  const lettering=use('decal',()=>{const cv=document.createElement('canvas');cv.width=512;cv.height=64;const x=cv.getContext('2d');x.font='italic 900 50px system-ui';x.textAlign='center';x.fillStyle='#fff';x.fillText('KITSUNE WORKS',256,50);return new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(cv),transparent:true,depthWrite:false})});
+  for(const x of[-1,1]){const m=add(use('dg',()=>new THREE.PlaneGeometry(1.7,.21)),lettering,chassis);m.position.set(x*(S.side+.03),S.mid,-.05);m.rotation.y=x*Math.PI/2}}
  const wheels=[],front=[];for(const[x,f,px,py,pz]of S.wheels){const pivot=new THREE.Group(),spin=new THREE.Group(),face=new THREE.Group();pivot.position.set(px,py,pz);g.add(pivot);pivot.add(spin);spin.add(face);face.rotation.y=x<0?Math.PI:0;
   if(lite)add(use('h'+i+wheelColor,()=>mergeGeometries([tint(S.tyre,0x0d0d10),tint(S.rim,wheelColor)])),solid,face);else{add(S.tyre,M.rubber,face);add(S.rim,wm,face);add(S.disc,M.chrome,face);add(S.cal,M.cal,pivot).scale.x=x}wheels.push(spin);if(f>0)front.push(pivot)}
  const flame=add(use('fg',()=>new THREE.ConeGeometry(.22,1.6,6).rotateX(-Math.PI/2)),M.flame,chassis);flame.position.set(0,spec.d[8],S.back-1);flame.visible=false;
