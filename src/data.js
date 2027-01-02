@@ -30,3 +30,5 @@ t('Lunar Base','Low-light sweepers and a carousel',2,10,0x03040a,0x8b8d93,0x3c3f
 t('Autumn Ridge','Kinks and a double hairpin',2,9,0xf2c79a,0x9c6a2f,0x55504c,0x5a3a22,0xd9531e,'autumn','-390,-200 -260,-280 -150,-200 -40,-280 80,-200 200,-280 340,-250 390,-140 300,-70,5 120,-90,8 40,-30,10 110,40,10 330,40,8 400,130 340,240 260,240 200,150 120,140 80,230 0,280 -80,200 -90,40 -150,-30 -230,40 -220,220 -310,280 -390,200 -350,20',1,1),
 t('Savanna Sunset','Flat-out straights, hard braking',1,11,0xff9a56,0xc99a45,0x5e544e,0x6b4a2b,0x6f7d2c,'acacia','-400,-220 150,-220 200,-190 250,-250 320,-220 400,-220 420,-120 360,-70 -100,-40 -160,10 -100,60 200,80 330,130 400,220 300,290 100,230 -100,290 -300,230 -420,250 -440,80 -350,0 -440,-100',1,1)];
 export const points=t=>t.r.split(' ').map(p=>{const[x,z,y=0]=p.split(',').map(Number);return[x*t.sx,y,z*t.sz]});
+// original car, exclusive to Touge Drift: light, quick to respond, holds a clean angle
+export const KITSUNE={name:'Kitsune RS',s:[66,29,2.8,8,42,18],d:[1.85,3.8,.6,2,-.2,.62,.8,.2,.43],light:1};
