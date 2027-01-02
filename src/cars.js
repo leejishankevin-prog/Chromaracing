@@ -76,9 +76,9 @@ function shape(i){if(cache[i])return cache[i];
  const tw=.36,tyre=new THREE.LatheGeometry([[.68,-.5],[.92,-.5],[1,-.32],[1,.32],[.92,.5],[.68,.5]].map(([a,y])=>new THREE.Vector2(a*r,y*tw)),24).rotateZ(Math.PI/2);
  const rim=[new THREE.TorusGeometry(r*.5,r*.025,4,18).rotateY(Math.PI/2).translate(tw*.42,0,0),new THREE.TorusGeometry(r*.66,r*.05,4,18).rotateY(Math.PI/2).translate(tw*.46,0,0),rod(r*.17,.1,tw*.46,0,0)];
  for(let k=0;k<s.n;k++)rim.push(bx(.05,r*.54,r*(s.n>6?.09:.18),tw*.45,r*.39,0).rotateX(k/s.n*Math.PI*2));
- if(i===10){for(const x of[-.22,.22]){P.head.push(bx(.14,.02,l*.2,x,at(l*.34).t+.015,l*.34));P.head.push(bx(.14,.02,b.z-a.z,x,b.y+.075,(a.z+b.z)/2))}}
+ if(i===10){for(const x of[-.22,.22]){P.head.push(bx(.14,.02,l*.2,x,at(l*.34).t+.015,l*.34));}}
  let stripe;if(i===10){const S2=[];for(let k=2;k<38;k++){const[z,hw,t]=line[k],z2=line[k+1][0];for(const x of[-1,1])S2.push(bx(.03,.13,z2-z+.01,x*(hw+.012),base+(t-base)*.42,(z+z2)/2))}
-  for(const z of[-l*.32,l*.32])for(const x of[-1,1])P.paint.push(new THREE.TorusGeometry(r*1.22,.13,6,14,Math.PI).rotateY(Math.PI/2).translate(x*(at(z).w+.07),r,z));
+  for(const z of[-l*.32,l*.32])for(const x of[-1,1])P.trim.push(new THREE.TorusGeometry(r*1.22,.13,6,14,Math.PI).rotateY(Math.PI/2).translate(x*(at(z).w+.07),r,z));
   P.trim.push(bx(W*2.3,.07,.5,0,base-.03,l/2-.1));for(const x of[-1,1])P.trim.push(bx(.22,.12,l*.36,x*(W+.04),base+.02,0));stripe=merge(S2)}
  const body={};for(const k in P)body[k]=merge(P[k]);
  return cache[i]={body,stripe,side:at(0).w,mid:base+(at(0).t-base)*.72,tyre:clean(tyre),rim:merge(rim),disc:clean(rod(r*.56,.05,tw*.22,0,0,'x',16)),cal:clean(bx(.07,r*.3,r*.45,tw*.3,0,-r*.4)),wheels:[-1,1].flatMap(x=>[1,-1].map(f=>[x,f,x*(at(f*l*.32).w-(i===10?.22:.1)),r,f*l*.32])),back:B}}
@@ -99,8 +99,8 @@ export function buildCar(spec,paint,wheelColor,finish='gloss',lite=false){
  const B=S.body,i=id;
  if(lite){add(use('b'+i+paint,()=>mergeGeometries([tint(B.paint,paint),tint(B.trim,0x14161c),tint(B.glass,0x0b1830),tint(B.chrome,0xb9c0cc),tint(B.head,0xeaf6ff)])),solid,chassis);add(B.tail,brake,chassis);add(B.rev,reverse,chassis)}
  else for(const k in mats)add(B[k],mats[k],chassis);
- if(id===10){add(S.stripe,use('stripe',()=>flat(0xff7a1a)),chassis);
-  const lettering=use('decal',()=>{const cv=document.createElement('canvas');cv.width=512;cv.height=64;const x=cv.getContext('2d');x.font='italic 900 52px "Noto Sans JP","Noto Sans CJK JP",sans-serif';x.textAlign='center';x.fillStyle='#fff';x.fillText('狐 きつね',256,50);return new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(cv),transparent:true,depthWrite:false})});
+ if(id===10){add(S.stripe,use('stripe',()=>flat(0x101114)),chassis);
+  const lettering=use('decal',()=>{const cv=document.createElement('canvas');cv.width=512;cv.height=64;const x=cv.getContext('2d');x.font='italic 900 52px "Noto Sans JP","Noto Sans CJK JP",sans-serif';x.textAlign='center';x.fillStyle='#101114';x.fillText('狐 きつね',256,50);return new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(cv),transparent:true,depthWrite:false})});
   for(const x of[-1,1]){const m=add(use('dg',()=>new THREE.PlaneGeometry(1.7,.21)),lettering,chassis);m.position.set(x*(S.side+.03),S.mid,-.05);m.rotation.y=x*Math.PI/2}}
  const wheels=[],front=[];for(const[x,f,px,py,pz]of S.wheels){const pivot=new THREE.Group(),spin=new THREE.Group(),face=new THREE.Group();pivot.position.set(px,py,pz);g.add(pivot);pivot.add(spin);spin.add(face);face.rotation.y=x<0?Math.PI:0;
   if(lite)add(use('h'+i+wheelColor,()=>mergeGeometries([tint(S.tyre,0x0d0d10),tint(S.rim,wheelColor)])),solid,face);else{add(S.tyre,M.rubber,face);add(S.rim,wm,face);add(S.disc,M.chrome,face);add(S.cal,M.cal,pivot).scale.x=x}wheels.push(spin);if(f>0)front.push(pivot)}

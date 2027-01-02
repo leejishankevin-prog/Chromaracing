@@ -11,9 +11,9 @@ export function drive(c,inp,tr,dt){const[top,acc,hand,,brake]=c.spec.s;let v=Mat
  const back=c.speed<0;if(back)v=-v;const move=!back&&v>1&&Math.cos(c.a-Math.atan2(c.vx,c.vz))>-.2;let dir=move?Math.atan2(c.vx,c.vz):c.a,slip=wrap(c.a-dir);
  const want=inp.hand&&Math.abs(inp.steer)>.2&&v>10?1.3:Math.abs(slip)>.17&&inp.gas?(c.spec.light?2.9:2.4):6.5;
  c.grip=(c.grip??6.5)+(want-(c.grip??6.5))*damp(want<c.grip?(c.spec.light?12:9):3,dt);c.steer+=(inp.steer-c.steer)*damp(c.spec.light?12:9,dt);
- c.a+=c.steer*hand*(c.grip<3.5?1:.85)*Math.min(1,v/10)/(1+v/75)*dt;
+ c.a+=c.steer*hand*(c.turn||1)*(c.grip<3.5?1:.85)*Math.min(1,v/10)/(1+v/75)*dt;
  dir+=wrap(c.a-dir)*damp(c.grip,dt);if(Math.abs(wrap(c.a-dir))>.9)dir=c.a-Math.sign(wrap(c.a-dir))*.9;
- if(inp.gas)v+=acc*Math.max(0,1-(v/(top*.85))**2)*dt;if(inp.brake)v-=brake*.7*dt;if(inp.hand)v-=6*dt;v-=(Math.abs(slip)*5+(inp.gas?0:3))*dt;
+ const pw=c.power||1;if(inp.gas)v+=acc*pw*Math.max(0,1-(v/(top*.85*pw))**2)*dt;if(inp.brake)v-=brake*.7*dt;if(inp.hand)v-=6*dt;v-=(Math.abs(slip)*5+(inp.gas?0:3))*dt;
  v=Math.max(inp.brake&&v<=0&&!inp.gas?-6:0,v);
  c.vx=Math.sin(dir)*v;c.vz=Math.cos(dir)*v;c.x+=c.vx*dt;c.z+=c.vz*dt;
  c.slip=wrap(c.a-dir);c.speed=v;c.slide=Math.abs(Math.sin(c.slip)*v);c.gas=inp.gas;c.braking=inp.brake;c.boost=false;
@@ -63,8 +63,10 @@ export function step(c,hit,track,dt){const q=track.s[c.i],angle=Math.abs(c.slip|
  else{G.gap+=dt;if(!bend)G.corner=false;if(G.gap>.35&&G.time)bank();if(G.gap>2.2){G.mult=1;G.build=0}}
  G.last=angle}
 // CPU driver for tandem runs: brakes for bends and flicks the handbrake into the tight ones
-const PACE={easy:[34,15],normal:[42,21],hard:[50,28]};
-export function cpu(c,track,diff,dt){const s=track.s,[vmax,lat]=PACE[diff],at=j=>s[Math.min(N-1,c.i+j)],v=Math.hypot(c.vx,c.vz),q=at(3+(v/12|0));
+const PACE={easy:[34,15,1,1],normal:[48,27,1.12,1.1],hard:[65,39,1.26,1.25]};
+export function cpu(c,track,diff,dt,lead=0){const s=track.s,[vmax,lat,power,turn]=PACE[diff];c.turn=turn;
+ // on hard, a CPU that falls behind pushes harder
+ c.power=power*(diff==='hard'&&lead>0?1+Math.min(.1,lead/500):1);const at=j=>s[Math.min(N-1,c.i+j)],v=Math.hypot(c.vx,c.vz),q=at(3+(v/12|0));
  let want=vmax;for(let j=0;j<18;j+=2){const k=at(j).k;if(k>.002)want=Math.min(want,Math.sqrt(lat/k+j*track.ds*26))}
  const err=wrap(Math.atan2(q.x-c.x,q.z-c.z)-c.a),out=drive(c,{gas:v<want?1:0,brake:v>want+3?1:0,steer:clamp(err*2.5,-1,1),hand:at(5).k>.018&&Math.abs(c.slip||0)<.35?1:0},track,dt);
  c.stuck=v<3?(c.stuck||0)+dt:0;if(c.stuck>3)R.place(c,track,c.i,0);return out}
