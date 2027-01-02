@@ -39,6 +39,9 @@ export function drive(c,inp,tr,dt){
  l*=Math.exp(-grip*(inp.hand?.22:inp.gas&&Math.abs(l)>5?.7:1)*(tr.s[c.i].ice?.5:1)*dt);
  c.vx=nx*f+nz*l;c.vz=nz*f-nx*l;c.x+=c.vx*dt;c.z+=c.vz*dt;
  c.gas=inp.gas;c.slide=Math.abs(l);c.boost=boost;c.braking=inp.brake;c.speed=f;
+ return settle(c,tr,dt);
+}
+export function settle(c,tr,dt){
  // progress only advances through nearby samples, so sections cannot be skipped
  let bi=c.i,bd=1e9;for(let j=-6;j<=6;j++){const i=(c.i+j+N)%N,q=tr.s[i],d=(q.x-c.x)**2+(q.z-c.z)**2;if(d<bd){bd=d;bi=i}}
  c.prog+=((bi-c.i+N*1.5)%N)-N/2;c.i=bi;
